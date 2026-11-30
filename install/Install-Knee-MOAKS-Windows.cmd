@@ -46,7 +46,7 @@ if ($desktop -and (Test-Path -LiteralPath $desktop)) {
 }
 
 Write-Host ($Product + ' is installed in ' + $dest)
-Write-Host ('Next time, open Weasis with "' + $name + '" on your desktop.')
+Write-Host ('Next time, open Weasis with "Open Weasis with ' + $Product + '" on your desktop.')
 if ($env:KM_NO_LAUNCH -eq '1') { exit 0 }
 Write-Host 'Opening Weasis with the plugin (quit Weasis first if it is already open)...'
 try {
