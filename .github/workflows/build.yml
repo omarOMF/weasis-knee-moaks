@@ -76,7 +76,7 @@ jobs:
           # A new file name for every build: Weasis reuses its cached copy of a plugin whose
           # file name it has seen before.
           cp target/weasis-knee-moaks-*.jar "dist/weasis-knee-moaks/weasis-knee-moaks-b${GITHUB_RUN_NUMBER}.jar"
-          cp install/Install-Knee-MOAKS.command install/README.txt dist/weasis-knee-moaks/
+          cp install/Install-Knee-MOAKS.command install/Install-Knee-MOAKS-Windows.cmd install/README.txt dist/weasis-knee-moaks/
           chmod +x dist/weasis-knee-moaks/Install-Knee-MOAKS.command
           (cd dist && zip -r weasis-knee-moaks.zip weasis-knee-moaks)
 
@@ -88,14 +88,63 @@ jobs:
             plugin/dist/weasis-knee-moaks.zip
             plugin/preview/*.png
 
+  windows-installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Get the download
+        uses: actions/download-artifact@v5
+        with:
+          name: weasis-knee-moaks
+      - name: Run the Windows installer (without opening Weasis)
+        shell: pwsh
+        run: |
+          Expand-Archive -Path dist/weasis-knee-moaks.zip -DestinationPath unzipped
+          $env:KM_NO_PAUSE = '1'
+          $env:KM_NO_LAUNCH = '1'
+          cmd /c "unzipped\weasis-knee-moaks\Install-Knee-MOAKS-Windows.cmd"
+          if ($LASTEXITCODE -ne 0) { throw "installer failed: $LASTEXITCODE" }
+      - name: Check what it installed
+        shell: pwsh
+        run: |
+          $dest = Join-Path $env:USERPROFILE 'Weasis-plugins\knee-moaks'
+          Get-ChildItem $dest | Format-Table Name, Length
+          $jar = Get-ChildItem $dest -Filter 'weasis-knee-moaks*.jar'
+          if (@($jar).Count -ne 1) { throw 'expected one plugin jar' }
+          $raw = [System.IO.File]::ReadAllBytes((Join-Path $dest 'knee-moaks.json'))
+          if ($raw[0] -eq 0xEF) { throw 'settings file must not start with a byte-order mark' }
+          $cfg = Get-Content (Join-Path $dest 'knee-moaks.json') -Raw | ConvertFrom-Json
+          $value = $cfg.weasisPreferences[0].value
+          Write-Host "plugin: $value"
+          if ($cfg.weasisPreferences[0].code -ne 'felix.auto.start.125') { throw 'wrong code' }
+          if (-not $value.StartsWith('file:///')) { throw 'value must be a file URL' }
+          if (-not (Test-Path ([System.Uri]$value).LocalPath)) { throw 'value does not point at the jar' }
+          $url = Get-Content (Join-Path $dest 'Open Weasis with Knee MOAKS.url') -Raw
+          Write-Host $url
+          $link = ($url -split "`n" | Where-Object { $_ -like 'URL=*' }).Substring(4).Trim()
+          $decoded = [System.Uri]::UnescapeDataString($link.Substring('weasis://'.Length))
+          Write-Host "decoded: $decoded"
+          if (-not $decoded.StartsWith('$weasis:config pro="felix.extended.config.properties file:///')) { throw 'bad link' }
+          if (-not (Test-Path ([System.Uri]($decoded.Split(' ')[2].TrimEnd('"'))).LocalPath)) { throw 'link does not point at the settings file' }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Open Weasis with Knee MOAKS.url'))) { throw 'no desktop shortcut' }
+          Write-Host 'Windows installer OK'
+
+  publish:
+    needs: [build, windows-installer]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the download
+        uses: actions/download-artifact@v5
+        with:
+          name: weasis-knee-moaks
       - name: Publish the download on the Releases page
-        if: github.ref == 'refs/heads/main'
-        working-directory: plugin
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
           gh release create latest dist/weasis-knee-moaks.zip \
             --target "${GITHUB_SHA}" \
             --title "Knee MOAKS for Weasis ${WEASIS_VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Download weasis-knee-moaks.zip, unzip it, then right-click Install-Knee-MOAKS.command and choose Open. Built from ${GITHUB_SHA::7}."
+            --notes "Download weasis-knee-moaks.zip and unzip it. Mac: right-click Install-Knee-MOAKS.command and choose Open. Windows: double-click Install-Knee-MOAKS-Windows.cmd. Built from ${GITHUB_SHA::7}."

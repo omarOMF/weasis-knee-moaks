@@ -2,19 +2,26 @@ Knee MOAKS for Weasis 4.8.1
 ===========================
 
 Install (once)
+On a Mac:
 1. Quit Weasis.
 2. Right-click "Install-Knee-MOAKS.command" and choose Open, then click Open again.
    If macOS refuses ("unidentified developer"), either allow it in System Settings >
    Privacy & Security > Open Anyway, or open Terminal and run:
      bash ~/Downloads/weasis-knee-moaks/Install-Knee-MOAKS.command
-3. Weasis opens with the plugin. The "Knee MOAKS" panel is in the right-hand tool area of the
-   DICOM viewer, and a "MOAKS marker" button is in the toolbar.
+On Windows (Weasis 4.8.1 installed with its Windows installer):
+1. Quit Weasis.
+2. Unzip the download (right-click > Extract All), then double-click
+   "Install-Knee-MOAKS-Windows.cmd". If Windows warns "Windows protected your PC", click
+   More info > Run anyway.
+Then Weasis opens with the plugin. The "Knee MOAKS" panel is in the right-hand tool area of the
+DICOM viewer, and a "MOAKS marker" button is in the toolbar.
 
-To update: download the new zip and run Install-Knee-MOAKS.command again. The build number
+To update: download the new zip and run the installer again (Mac or Windows). The build number
 shows at the bottom of the panel.
 
 Next time, open Weasis with:
-   ~/Weasis-plugins/knee-moaks/Open Weasis with Knee MOAKS.command
+   Mac:     ~/Weasis-plugins/knee-moaks/Open Weasis with Knee MOAKS.command
+   Windows: "Open Weasis with Knee MOAKS" on your desktop
 (Weasis opened another way starts without the plugin.)
 
 Scoring
@@ -31,8 +38,9 @@ Scoring
   of the panel) hides them all; the right-click menu can also delete all markers on the knee.
 - Anything not scored is saved as normal when you press "Finish knee".
 
-Files (in your home folder: Finder > Go > Home > KneeMOAKS; "Files" at the bottom of the panel
-opens the folder, right-click it to choose another)
+Files (in your home folder, KneeMOAKS: on a Mac Finder > Go > Home, on Windows
+C:\Users\<you>\KneeMOAKS; "Files" at the bottom of the panel opens the folder, right-click it
+to choose another)
 - knee_moaks_long.csv   one row per scored field
 - knee_moaks_wide.csv   one row per knee read
 - knee_moaks_markers.csv  one row per marker, position in patient mm
